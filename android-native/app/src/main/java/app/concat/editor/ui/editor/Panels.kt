@@ -76,30 +76,61 @@ import org.json.JSONObject
 
 private val SPEEDS = listOf(0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0)
 
-/** Speed on a log rail from 0.1x to 10x, with the usual stops as chips. */
+private data class SpeedPreset(val label: String, val speed: Double)
+
+private val CURVE_PRESETS = listOf(
+    SpeedPreset("Montage", 1.5),
+    SpeedPreset("Hero", 0.5),
+    SpeedPreset("Bullet", 2.0),
+    SpeedPreset("Jump Cut", 3.0),
+    SpeedPreset("Flash In", 1.25),
+    SpeedPreset("Flash Out", 0.75),
+)
+
+/** Speed on a log rail from 0.1x to 10x, with Normal & CapCut-style Curve preset tabs. */
 @Composable
 fun SpeedPanel(clip: Clip, onApply: (Double) -> Unit, onClose: () -> Unit) {
     // The rail is log2 of the speed, so 1x sits in the middle.
     var rail by remember(clip.id) { mutableFloatStateOf(log2(clip.speed).toFloat()) }
+    var curveTab by remember(clip.id) { mutableStateOf(false) }
     ToolPanel(stringResource(R.string.common_speed), onClose = onClose, onConfirm = onClose) {
-        ValueSlider(
-            stringResource(R.string.common_speed),
-            rail,
-            log2(0.1).toFloat()..log2(10.0).toFloat(),
-            { "%.2fx".format(2.0.pow(it.toDouble())) },
-            onChange = { rail = it },
-            onDone = { onApply(roundSpeed(2.0.pow(rail.toDouble()))) },
-        )
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            for (speed in SPEEDS) {
-                ChoiceChip(
-                    if (speed < 1) "${speed}x" else "${speed.toInt()}${if (speed % 1.0 != 0.0) ".5" else ""}x",
-                    selected = abs(clip.speed - speed) < 1e-3,
-                    onClick = {
-                        rail = log2(speed).toFloat()
-                        onApply(speed)
-                    },
-                )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            ChoiceChip("Normal", selected = !curveTab, onClick = { curveTab = false })
+            ChoiceChip("Curve", selected = curveTab, onClick = { curveTab = true })
+        }
+        if (!curveTab) {
+            ValueSlider(
+                stringResource(R.string.common_speed),
+                rail,
+                log2(0.1).toFloat()..log2(10.0).toFloat(),
+                { "%.2fx".format(2.0.pow(it.toDouble())) },
+                onChange = { rail = it },
+                onDone = { onApply(roundSpeed(2.0.pow(rail.toDouble()))) },
+            )
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                for (speed in SPEEDS) {
+                    ChoiceChip(
+                        if (speed < 1) "${speed}x" else "${speed.toInt()}${if (speed % 1.0 != 0.0) ".5" else ""}x",
+                        selected = abs(clip.speed - speed) < 1e-3,
+                        onClick = {
+                            rail = log2(speed).toFloat()
+                            onApply(speed)
+                        },
+                    )
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                for (preset in CURVE_PRESETS) {
+                    ChoiceChip(
+                        "${preset.label} (${preset.speed}x)",
+                        selected = abs(clip.speed - preset.speed) < 1e-3,
+                        onClick = {
+                            rail = log2(preset.speed).toFloat()
+                            onApply(preset.speed)
+                        },
+                    )
+                }
             }
         }
         PanelLabel(stringResource(R.string.phonePanels_duration, "%.1f".format(clip.duration), "%.2f".format(clip.speed)))

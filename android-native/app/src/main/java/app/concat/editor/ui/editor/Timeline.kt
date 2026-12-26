@@ -781,6 +781,26 @@ private fun DrawScope.drawClip(
     if (clip.videoEffects.isNotEmpty() && clip.kind != ClipKind.Transition && width > 18.dp.toPx()) {
         drawCircle(ConcatColors.accent, 3.dp.toPx(), Offset(box.right - 7.dp.toPx(), box.top + 7.dp.toPx()))
     }
+
+    // CapCut-style keyframe diamond markers along the clip's bottom edge.
+    if (clip.keys.isNotEmpty() && width > 16.dp.toPx()) {
+        val diamondR = 3.5.dp.toPx()
+        val ky = box.bottom - 7.dp.toPx()
+        val uniqueInstants = clip.keys.values.flatten().map { (it * 1000).roundToInt() }.distinct()
+        for (millis in uniqueInstants) {
+            val frac = (millis / 1000f).coerceIn(0f, 1f)
+            val kx = (box.left + frac * width).coerceIn(box.left + diamondR + 2f, box.right - diamondR - 2f)
+            val diamond = Path().apply {
+                moveTo(kx, ky - diamondR)
+                lineTo(kx + diamondR, ky)
+                lineTo(kx, ky + diamondR)
+                lineTo(kx - diamondR, ky)
+                close()
+            }
+            drawPath(diamond, ConcatColors.accent.copy(alpha = alpha))
+            drawPath(diamond, Color.Black.copy(alpha = 0.6f * alpha), style = Stroke(1.dp.toPx()))
+        }
+    }
 }
 
 /** A small dark pill with white text; its width. */
@@ -857,12 +877,12 @@ private fun DrawScope.drawWaveform(media: MediaCache, projectPath: String, file:
 /** The selected clip's frame: 3dp lime, white handles outside each end, and its length. */
 private fun DrawScope.drawSelection(measurer: TextMeasurer, clip: Clip, left: Float, right: Float, row: LaneRow, alpha: Float) {
     if (right < -HANDLE.toPx() || left > size.width + HANDLE.toPx()) return
-    val stroke = 3.dp.toPx()
+    val stroke = 2.5.dp.toPx()
     val top = row.top - stroke / 2f
     val bottom = row.bottom + stroke / 2f
-    val lime = ConcatColors.accent.copy(alpha = alpha)
+    val whiteBorder = Color.White.copy(alpha = alpha)
     drawRoundRect(
-        lime,
+        whiteBorder,
         Offset(left, top),
         Size(max(2f, right - left), bottom - top),
         CornerRadius(2.dp.toPx()),

@@ -32,14 +32,14 @@ import app.concat.editor.api.ClipKind
 
 /** Surfaces, text, accent and status: dark.slint's values. */
 object ConcatColors {
-    val page = Color(0xFF0E0E10)
-    val launchPanel = Color(0xFF161619)
-    val launchRaised = Color(0xFF1E1E22)
-    val launchField = Color(0xFF26262B)
-    val fieldActive = Color(0xFF313138)
-    val panel = Color(0xFF212123)
-    val raised = Color(0xFF2B2B2E)
-    val well = Color(0xFF19191B)
+    val page = Color(0xFF000000)
+    val launchPanel = Color(0xFF111114)
+    val launchRaised = Color(0xFF1A1A1F)
+    val launchField = Color(0xFF232329)
+    val fieldActive = Color(0xFF2F2F37)
+    val panel = Color(0xFF18181C)
+    val raised = Color(0xFF242429)
+    val well = Color(0xFF121215)
     val line = Color(0x1AFFFFFF)
     val lineStrong = Color(0x33FFFFFF)
 
@@ -48,15 +48,15 @@ object ConcatColors {
     val fgDim = Color(0xFF6E6E73)
     val fgHot = Color(0xFFFFFFFF)
 
-    val accent = Color(0xFFCBF53F)
-    val accentHover = Color(0xFFD9FF63)
-    val accentSoft = Color(0x33CBF53F)
-    /** Ink on the accent: text and icons on a lime button. */
-    val onAccent = Color(0xFF15220A)
+    val accent = Color(0xFF00E5FF)
+    val accentHover = Color(0xFF40EEFF)
+    val accentSoft = Color(0x2E00E5FF)
+    /** Ink on the accent: text and icons on a cyan button. */
+    val onAccent = Color(0xFF001F24)
 
     val green = Color(0xFF30D158)
-    val warn = Color(0xFFFFB340)
-    val danger = Color(0xFFFF453A)
+    val warn = Color(0xFFFFB800)
+    val danger = Color(0xFFFF4757)
     val meterLow = Color(0xFF34C759)
     val meterMid = Color(0xFFFFD60A)
     val meterHigh = Color(0xFFFF453A)
@@ -66,15 +66,15 @@ object ConcatColors {
 data class KindColor(val color: Color, val well: Color)
 
 object KindColors {
-    val video = KindColor(Color(0xFF3373D1), Color(0xFF142238))
-    val audio = KindColor(Color(0xFF34C46F), Color(0xFF12301C))
-    val image = KindColor(Color(0xFF9F63D6), Color(0xFF2A1E34))
-    val text = KindColor(Color(0xFFCF5A99), Color(0xFF321C29))
-    val filter = KindColor(Color(0xFF6D63E8), Color(0xFF23204A))
-    val effect = KindColor(Color(0xFFF2674F), Color(0xFF3D1913))
+    val video = KindColor(Color(0xFF2E7CF6), Color(0xFF102038))
+    val audio = KindColor(Color(0xFF00C4A7), Color(0xFF0E2B26))
+    val image = KindColor(Color(0xFF9B51E0), Color(0xFF261836))
+    val text = KindColor(Color(0xFFFF5C8D), Color(0xFF331522))
+    val filter = KindColor(Color(0xFF7A5AF8), Color(0xFF221B42))
+    val effect = KindColor(Color(0xFFFF6B4A), Color(0xFF3B1A12))
     val adjustment = KindColor(Color(0xFFD153E0), Color(0xFF36173B))
-    val transition = KindColor(Color(0xFF8FC23A), Color(0xFF24300F))
-    val shape = KindColor(Color(0xFFD4A24B), Color(0xFF3A2D14))
+    val transition = KindColor(Color(0xFF00E5FF), Color(0xFF0D2B33))
+    val shape = KindColor(Color(0xFFFFB800), Color(0xFF382A08))
 
     fun of(kind: ClipKind): KindColor = when (kind) {
         ClipKind.Video -> video

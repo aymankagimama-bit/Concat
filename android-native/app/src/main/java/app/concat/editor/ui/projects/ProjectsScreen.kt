@@ -381,22 +381,24 @@ fun ProjectsScreen(
 
 @Composable
 private fun NewProjectCard(onClick: () -> Unit) {
+    val heroGradient = androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = listOf(Color(0xFF00E5FF), Color(0xFF00B8D4), Color(0xFF0568FD)),
+    )
     Box(
-        Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(Radii.xl))
-            .background(ConcatColors.launchRaised)
-            .border(1.dp, ConcatColors.line, RoundedCornerShape(Radii.xl))
+        Modifier.fillMaxWidth().height(124.dp).clip(RoundedCornerShape(Radii.xl))
+            .background(heroGradient)
             .clickable(onClickLabel = stringResource(R.string.start_newProject), onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(Modifier.padding(horizontal = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CircleShape).background(ConcatColors.accent), contentAlignment = Alignment.Center) {
-                ConcatIcon(ConcatIcons.Plus, tint = ConcatColors.onAccent, size = 28.dp)
+            Box(Modifier.size(54.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                ConcatIcon(ConcatIcons.Plus, tint = Color.White, size = 28.dp)
             }
             Spacer(Modifier.width(Spacing.lg))
             Column {
-                Text(stringResource(R.string.start_newProject), style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = ConcatColors.fg)
+                Text(stringResource(R.string.start_newProject), style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = Color(0xFF001418))
                 Spacer(Modifier.height(2.dp))
-                Text(stringResource(R.string.phoneProjects_newTagline), style = ConcatType.label, color = ConcatColors.fgMuted)
+                Text(stringResource(R.string.phoneProjects_newTagline), style = ConcatType.label, color = Color(0xFF00242B).copy(alpha = 0.85f))
             }
         }
     }
