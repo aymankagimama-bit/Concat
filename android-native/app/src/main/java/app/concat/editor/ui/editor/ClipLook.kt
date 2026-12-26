@@ -117,6 +117,11 @@ fun MaskPanel(clip: Clip, onApply: (JSONObject) -> Unit, onClose: () -> Unit) {
     var shape by remember(clip.id) { mutableStateOf(first?.optJSONObject("source")?.optString("shape")?.ifEmpty { null }) }
     var feather by remember(clip.id) { mutableFloatStateOf(first.number("feather", 0.0).toFloat()) }
     var invert by remember(clip.id) { mutableStateOf(first?.optBoolean("invert") ?: false) }
+    var scale by remember(clip.id) { mutableFloatStateOf(first.number("scale", 1.0).toFloat()) }
+    var rotation by remember(clip.id) { mutableFloatStateOf(first.number("rotation", 0.0).toFloat()) }
+    var posX by remember(clip.id) { mutableFloatStateOf(first.number("x", 0.0).toFloat()) }
+    var posY by remember(clip.id) { mutableFloatStateOf(first.number("y", 0.0).toFloat()) }
+    var expand by remember(clip.id) { mutableFloatStateOf(first.number("expand", 0.0).toFloat()) }
     fun send() {
         val rest = clip.masks.drop(1)
         val masks = org.json.JSONArray()
@@ -127,23 +132,88 @@ fun MaskPanel(clip: Clip, onApply: (JSONObject) -> Unit, onClose: () -> Unit) {
             val mask = if (first != null && sameShape) JSONObject(first.toString())
             else JSONObject().apply { first?.optString("id")?.takeIf { it.isNotEmpty() }?.let { put("id", it) } }
                 .put("source", JSONObject().put("kind", "shape").put("shape", chosen))
-            mask.put("feather", feather.toDouble()).put("invert", invert)
+            mask.put("feather", feather.toDouble())
+                .put("invert", invert)
+                .put("scale", scale.toDouble())
+                .put("rotation", rotation.toDouble())
+                .put("x", posX.toDouble())
+                .put("y", posY.toDouble())
+                .put("expand", expand.toDouble())
             masks.put(mask)
         }
         rest.forEach { masks.put(it) }
         onApply(JSONObject().put("masks", masks))
     }
-    ToolPanel(stringResource(R.string.mask_title), onClose = onClose, onConfirm = onClose) {
+    ToolPanel(
+        stringResource(R.string.mask_title),
+        onClose = onClose,
+        onConfirm = onClose,
+        actions = {
+            if (shape != null) {
+                ChoiceChip(stringResource(R.string.phoneCommon_reset), false, onClick = {
+                    feather = 0f; invert = false; scale = 1f; rotation = 0f; posX = 0f; posY = 0f; expand = 0f
+                    send()
+                })
+            }
+        },
+    ) {
         Chips(MASK_SHAPES, shape, { shapeLabel(it) }) {
             shape = it
             send()
         }
         if (shape != null) {
-            ValueSlider(stringResource(R.string.clipInspector_feather), feather, 0f..1f, { "${(it * 100).toInt()}%" }, onChange = { feather = it }, onDone = ::send)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 ChoiceChip(stringResource(R.string.phoneClipLook_keepInside), !invert, onClick = { invert = false; send() })
                 ChoiceChip(stringResource(R.string.phoneClipLook_keepOutside), invert, onClick = { invert = true; send() })
             }
+            ValueSlider(stringResource(R.string.clipInspector_feather), feather, 0f..1f, { "${(it * 100).toInt()}%" }, onChange = { feather = it }, onDone = ::send)
+            ValueSlider("Size", scale, 0.2f..2.5f, { "%.2fx".format(it) }, onChange = { scale = it }, onDone = ::send)
+            ValueSlider("Rotate", rotation, -180f..180f, { "${it.toInt()}°" }, onChange = { rotation = it }, onDone = ::send)
+            ValueSlider("Position X", posX, -1f..1f, { "${(it * 100).toInt()}%" }, onChange = { posX = it }, onDone = ::send)
+            ValueSlider("Position Y", posY, -1f..1f, { "${(it * 100).toInt()}%" }, onChange = { posY = it }, onDone = ::send)
+            ValueSlider("Expand", expand, -0.5f..0.5f, { "${(it * 100).toInt()}%" }, onChange = { expand = it }, onDone = ::send)
+        }
+    }
+}
+
+private data class StabilizePreset(val label: String, val smoothness: Double?)
+
+private val STABILIZE_PRESETS = listOf(
+    StabilizePreset("Off", null),
+    StabilizePreset("Minimal", 0.25),
+    StabilizePreset("Recommended", 0.55),
+    StabilizePreset("Most Stable", 0.85),
+)
+
+/** CapCut-style video stabilization presets + tripod toggle. */
+@Composable
+fun StabilizePanel(clip: Clip, onApply: (Double?, Boolean) -> Unit, onClose: () -> Unit) {
+    var smoothness by remember(clip.id) { mutableFloatStateOf(0f) }
+    var active by remember(clip.id) { mutableStateOf(false) }
+    var tripod by remember(clip.id) { mutableStateOf(false) }
+    ToolPanel("Stabilize", onClose = onClose, onConfirm = onClose) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            for (preset in STABILIZE_PRESETS) {
+                val selected = if (preset.smoothness == null) !active else active && kotlin.math.abs(smoothness - preset.smoothness) < 0.05
+                ChoiceChip(preset.label, selected = selected, onClick = {
+                    if (preset.smoothness == null) {
+                        active = false
+                        smoothness = 0f
+                        onApply(null, false)
+                    } else {
+                        active = true
+                        smoothness = preset.smoothness.toFloat()
+                        onApply(preset.smoothness, tripod)
+                    }
+                })
+            }
+        }
+        if (active) {
+            ValueSlider("Smoothness", smoothness, 0.05f..1f, { "${(it * 100).toInt()}%" }, onChange = { smoothness = it }, onDone = { onApply(smoothness.toDouble(), tripod) })
+            ChoiceChip("Tripod Mode", selected = tripod, onClick = {
+                tripod = !tripod
+                onApply(smoothness.toDouble(), tripod)
+            })
         }
     }
 }

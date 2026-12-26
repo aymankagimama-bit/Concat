@@ -110,15 +110,6 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
         ) {
             item { Heading(stringResource(R.string.settings_language)) }
             item { LanguageRow() }
-            item { Heading(stringResource(R.string.phoneSettings_captionsModels)) }
-            items(models.info.transcribers, key = { "t-${it.id}" }) { info ->
-                ModelRow(info, models.downloads[info.id]?.fraction, onDownload = { model.models.download(info) }, onDelete = { deleting = info })
-            }
-            item { Heading(stringResource(R.string.phoneSettings_readAloudModels)) }
-            items(models.info.speech, key = { "s-${it.id}" }) { info ->
-                ModelRow(info, models.downloads[info.id]?.fraction, onDownload = { model.models.download(info) }, onDelete = { deleting = info })
-            }
-            if (!models.loaded) item { Text(stringResource(R.string.phoneCommon_loading), color = Palette.muted, fontSize = 12.sp) }
             item { Heading(stringResource(R.string.settings_about)) }
             item {
                 Column(

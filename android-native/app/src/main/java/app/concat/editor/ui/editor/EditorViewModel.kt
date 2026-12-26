@@ -542,6 +542,84 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         change(t(R.string.motion_flip)) { apply(Commands.updateClip(clip.id, JSONObject().put("flipH", !clip.flipH))) }
     }
 
+    fun rotate90() {
+        val clip = selectedClip() ?: return
+        setTransform(clip.id, clip.scale, clip.offsetX, clip.offsetY, (clip.rotation + 90.0) % 360.0)
+    }
+
+    fun setStabilize(smoothness: Double?, tripod: Boolean = false) {
+        val clip = selectedClip() ?: return
+        change("Stabilize") { apply(Commands.setClipStabilize(clip.id, smoothness, tripod = tripod)) }
+    }
+
+    /** Extract the audio track from the selected video clip onto a dedicated audio lane. */
+    fun extractAudio() {
+        val clip = selectedClip() ?: return
+        if (clip.kind != ClipKind.Video) return
+        val sourcePath = _ui.value.view?.mediaOf(clip)?.path ?: return
+        change("Extract Audio") {
+            val outFile = withContext(Dispatchers.IO) { demuxAudioTrack(sourcePath, clip.sourceStart, clip.duration * clip.speed) }
+            if (outFile == null) {
+                say("No audio track found in this video")
+                return@change _ui.value.view
+            }
+            apply(Commands.updateClip(clip.id, JSONObject().put("muted", true)))
+            val after = api.import(path, outFile.absolutePath)
+            val audioMediaId = after.createdId ?: after.media.firstOrNull { it.path == outFile.absolutePath }?.id
+                ?: return@change after
+            val lane = apply(Commands.addTrack(bottom = true))
+            val trackId = lane.createdId ?: lane.tracks.last().id
+            val view = apply(Commands.addClip(audioMediaId, trackId, clip.start, ripple = false))
+            view.createdId?.let { created -> _ui.update { it.copy(selected = created) } }
+            view
+        }
+    }
+
+    private fun demuxAudioTrack(sourcePath: String, startSec: Double, durationSec: Double): File? {
+        val extractor = android.media.MediaExtractor()
+        return try {
+            extractor.setDataSource(sourcePath)
+            val audioIndex = (0 until extractor.trackCount).firstOrNull { idx ->
+                extractor.getTrackFormat(idx).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: return null
+            extractor.selectTrack(audioIndex)
+            val format = extractor.getTrackFormat(audioIndex)
+            val dir = File(getApplication<Application>().filesDir, "extracted").apply { mkdirs() }
+            val outFile = File(dir, "audio_${System.currentTimeMillis()}.m4a")
+            val muxer = android.media.MediaMuxer(outFile.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            try {
+                val outTrack = muxer.addTrack(format)
+                muxer.start()
+                val startUs = (startSec * 1_000_000.0).toLong().coerceAtLeast(0L)
+                val endUs = startUs + (durationSec * 1_000_000.0).toLong().coerceAtLeast(100_000L)
+                if (startUs > 0) extractor.seekTo(startUs, android.media.MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                val buf = java.nio.ByteBuffer.allocate(256 * 1024)
+                val info = android.media.MediaCodec.BufferInfo()
+                while (true) {
+                    val sampleSize = extractor.readSampleData(buf, 0)
+                    if (sampleSize < 0) break
+                    val pts = extractor.sampleTime
+                    if (pts > endUs) break
+                    info.offset = 0
+                    info.size = sampleSize
+                    info.presentationTimeUs = (pts - startUs).coerceAtLeast(0L)
+                    info.flags = extractor.sampleFlags
+                    muxer.writeSampleData(outTrack, buf, info)
+                    extractor.advance()
+                }
+            } finally {
+                runCatching { muxer.stop() }
+                runCatching { muxer.release() }
+            }
+            outFile.takeIf { it.exists() && it.length() > 0 }
+        } catch (e: Exception) {
+            Log.w("Concat", "extractAudio failed", e)
+            null
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
+
     /**
      * A picture placed on the preview: `setClipTransform`, one undo step
      * at the end of the gesture. Scale over the fitted size, offsets as

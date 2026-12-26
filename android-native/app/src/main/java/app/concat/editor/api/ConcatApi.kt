@@ -401,6 +401,24 @@ object Commands {
 
     fun batch(commands: List<JSONObject>) = op("batch").put("commands", JSONArray().apply { commands.forEach { put(it) } })
 
+    fun setClipStabilize(
+        clipId: String,
+        smoothness: Double?,
+        maxZoom: Double = 1.15,
+        keepRotation: Boolean = true,
+        tripod: Boolean = false,
+    ) = op("setClipStabilize")
+        .put("clipId", clipId)
+        .put(
+            "stabilize",
+            if (smoothness == null) JSONObject.NULL
+            else JSONObject()
+                .put("smoothness", smoothness)
+                .put("maxZoom", maxZoom)
+                .put("keepRotation", keepRotation)
+                .put("tripod", tripod),
+        )
+
     /** A title's style: the document's `TextStyle`; fields left out take its defaults. */
     fun textStyle(content: String, fontSize: Double, color: String, base: JSONObject? = null, fontWeight: Double? = null): JSONObject =
         JSONObject(base?.toString() ?: "{}").put("content", content).put("fontSize", fontSize).put("color", color)
